@@ -1,26 +1,66 @@
 [
   {
-    "id": "EP4",
-    "number": "Episode 4",
+    "id": "SERIES-1",
+    "duration": "7 Episodes",
+    "priceNLe": 5,
+    "summary": "Seven gripping chapters, one unforgettable journey. When ordinary lives collide with hidden secrets, tough choices, and unexpected betrayals, every decision changes what happens next. Unlock the complete 7-episode collection now and watch the entire story unfold from start to finish.",
+    "episodes": [
+      {
+        "label": "Episode 1",
+        "duration": "10:00",
+        "videoUrl": "https://files.catbox.moe/dhoac4.mp4"
+      },
+      {
+        "label": "Episode 2",
+        "duration": "12:00",
+        "videoUrl": "https://files.catbox.moe/6o91o1.mp4"
+      },
+      {
+        "label": "Episode 3",
+        "duration": "11:30",
+        "videoUrl": "https://files.catbox.moe/09ccsw.mp4"
+      },
+      {
+        "label": "Episode 4",
+        "duration": "13:00",
+        "videoUrl": "https://files.catbox.moe/4nfq3g.mp4"
+      },
+      {
+        "label": "Episode 5",
+        "duration": "10:45",
+        "videoUrl": "https://files.catbox.moe/sa0dzo.mp4"
+      },
+      {
+        "label": "Episode 6",
+        "duration": "12:30",
+        "videoUrl": "https://files.catbox.moe/gvwr6l.mp4"
+      },
+      {
+        "label": "Episode 7",
+        "duration": "14:00",
+        "videoUrl": "https://files.catbox.moe/b8wobf.mp4"
+      }
+    ]
+  },
+  {
+    "id": "VID-CATBOX-1",
+    "duration": "12:45",
+    "priceNLe": 5,
+    "summary": "Sometimes life takes us through difficult journeys, leaving us feeling lost, confused, and trapped by circumstances beyond our control. But every story has a message, and every journey carries a lesson.",
+    "videoUrl": "https://files.catbox.moe/817n30.mp4"
+  },
+  {
+    "id": "VID-CLOUDINARY-1",
     "duration": "00:08",
     "priceNLe": 5,
-    "summary": "Amazing morning",
+    "summary": "Watch this exclusive featured clip—unlock now for instant access.",
     "videoUrl": "https://res.cloudinary.com/xecpjwgv/video/upload/v1795626279/video_46ac9120-bb05-4074-b354-6225f48e87ed.mp4"
   },
   {
-    "id": "EP5",
-    "number": "Episode 5",
+    "id": "VID-YOUTUBE-1",
     "duration": "01:23:23",
     "priceNLe": 5,
-    "summary": "Sometimes life takes us through difficult journeys, leaving us feeling lost, confused, and trapped by circumstances beyond our control. But every story has a message, and every journey carries a lesson. This video is a compelling video that invites viewers to reflect deeply, discover meaningful lessons, and understand the importance of hope, strength, and the choices we make in life. Watch until the end, and don't miss the message behind this story.",
+    "summary": "Full-length feature presentation—unlock now to watch from start to finish.",
     "videoUrl": "https://youtu.be/0n9kqUAQ_EM"
-  },
-  {
-    "id": "EP6",
-    "number": "Episode 6",
-    "duration": "12:45",
-    "priceNLe": 5,
-    "summary": "Every choice we make carries a consequence, and sometimes the hardest moments teach us the clearest lessons. This gripping story captures real human struggles, hidden motives, and the strength it takes to rise above them. Watch until the end to experience the full message.",
-    "videoUrl": "https://files.catbox.moe/817n30.mp4"
   }
 ]
