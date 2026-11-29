@@ -28,13 +28,13 @@
     <div id="unlockModal" class="fixed inset-0 bg-stone-950/50 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
         <div class="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl text-stone-900 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-stone-100 pb-3">
-                <h2 id="modalTitle" class="text-lg font-bold text-stone-900">Unlock Video</h2>
+                <h2 id="modalTitle" class="text-lg font-bold text-stone-900">Unlock Series</h2>
                 <button type="button" onclick="closeUnlockModal()" class="text-stone-400 hover:text-stone-700 text-2xl leading-none px-1">&times;</button>
             </div>
             <p id="modalSummary" class="text-sm text-stone-700 font-medium leading-relaxed"></p>
 
             <div class="bg-stone-50 border border-stone-200/80 rounded-xl p-3.5 text-xs text-stone-700 space-y-2">
-                <p><strong class="text-stone-900">Amount to Pay:</strong> NLe <span id="modalPrice">5</span></p>
+                <p><strong class="text-stone-900">Amount to Pay:</strong> NLe <span id="modalPrice">5</span> (Unlocks all episodes in this collection)</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
                     <div class="bg-white border border-amber-200 rounded-lg p-2.5">
                         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Orange Money</p>
@@ -47,7 +47,7 @@
                 </div>
                 <p class="pt-1">1. Send <strong>NLe <span id="modalPriceStep">5</span></strong> to either Orange Money or AfriMoney above.</p>
                 <p>2. Send your payment confirmation on WhatsApp to receive your unlock code.</p>
-                <p>3. Enter your code below to unlock playback.</p>
+                <p>3. Enter your code below to unlock and watch all episodes.</p>
             </div>
 
             <div class="space-y-1.5">
@@ -75,7 +75,7 @@
                 <button type="button" onclick="closeOwnerManager()" class="text-stone-400 hover:text-stone-700 text-2xl leading-none px-1">&times;</button>
             </div>
             <div class="space-y-1.5">
-                <label for="ownerEpisodeSelect" class="block text-xs font-semibold text-stone-700">Select Video</label>
+                <label for="ownerEpisodeSelect" class="block text-xs font-semibold text-stone-700">Select Collection / Video</label>
                 <select id="ownerEpisodeSelect" class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:border-stone-900 focus:ring-2 focus:ring-stone-900/10"></select>
             </div>
             <button type="button" onclick="generateCodeForSelectedEpisode()" class="w-full bg-stone-900 hover:bg-stone-800 text-white py-2.5 rounded-xl text-sm font-semibold transition shadow-xs">
@@ -102,6 +102,8 @@
 
         let episodesData = [];
         let activeEpisode = null;
+        const activePartIndexMap = {};
+        let autoPlayNextCardId = null;
 
         function escapeHtml(value) {
             return String(value ?? "")
@@ -128,14 +130,27 @@
         function getEpisodePoster(videoUrl) {
             if (!videoUrl) return "";
             const ytId = extractYouTubeId(videoUrl);
-            if (ytId) {
-                return "";
-            }
+            if (ytId) return "";
             const cleanUrl = String(videoUrl).trim().split("?")[0];
             if (/res\.cloudinary\.com\/.+\/video\/upload\/.+\.(mp4|mov|webm|m4v)$/i.test(cleanUrl)) {
                 return cleanUrl.replace(/\.(mp4|mov|webm|m4v)$/i, ".jpg");
             }
             return "";
+        }
+
+        function getCardParts(card) {
+            if (Array.isArray(card.episodes) && card.episodes.length > 0) {
+                return card.episodes.map((item, i) => ({
+                    label: String(item.label || `Episode ${i + 1}`),
+                    duration: String(item.duration || ""),
+                    videoUrl: String(item.videoUrl || "")
+                }));
+            }
+            return [{
+                label: "Episode 1",
+                duration: String(card.duration || ""),
+                videoUrl: String(card.videoUrl || "")
+            }];
         }
 
         function getUnlockedSet() {
@@ -172,11 +187,11 @@
             window.open(waUrl, "_blank", "noopener,noreferrer");
         }
 
-        function openUnlockModal(episode) {
-            activeEpisode = episode;
-            const price = Number(episode.priceNLe) || FIXED_PRICE_NLE;
-            document.getElementById("modalTitle").textContent = "Unlock Video";
-            document.getElementById("modalSummary").textContent = episode.summary || "";
+        function openUnlockModal(card) {
+            activeEpisode = card;
+            const price = Number(card.priceNLe) || FIXED_PRICE_NLE;
+            document.getElementById("modalTitle").textContent = "Unlock All Episodes";
+            document.getElementById("modalSummary").textContent = card.summary || "";
             document.getElementById("modalPrice").textContent = price;
             document.getElementById("modalPriceStep").textContent = price;
             document.getElementById("modalOrangeNumber").textContent = ORANGE_MONEY_NUMBER;
@@ -195,7 +210,7 @@
 
         function triggerWhatsAppFromModal() {
             if (!activeEpisode) return;
-            const summary = activeEpisode.summary || "Video";
+            const summary = activeEpisode.summary || "Video Collection";
             const price = Number(activeEpisode.priceNLe) || FIXED_PRICE_NLE;
             redirectToWhatsAppForEpisode(summary, price);
         }
@@ -227,7 +242,8 @@
 
             const select = document.getElementById("ownerEpisodeSelect");
             select.innerHTML = episodesData.map(ep => {
-                const label = `${ep.id} — ${ep.summary || "Video"}`;
+                const count = getCardParts(ep).length;
+                const label = `${ep.id} (${count} ep${count > 1 ? "s" : ""}) — ${ep.summary || "Collection"}`;
                 return `<option value="${escapeHtml(ep.id)}">${escapeHtml(label)}</option>`;
             }).join("");
             document.getElementById("generatedCodeBox").classList.add("hidden");
@@ -254,15 +270,29 @@
             navigator.clipboard?.writeText(code).catch(() => {});
         }
 
-        function renderPlayer(ep) {
-            const url = String(ep.videoUrl || "").trim();
+        function selectPart(cardId, partIndex, shouldAutoPlay = false) {
+            activePartIndexMap[cardId] = partIndex;
+            autoPlayNextCardId = shouldAutoPlay ? cardId : null;
+            renderEpisodes();
+        }
+
+        function handleVideoEnded(cardId, currentPartIndex, totalParts) {
+            const nextIndex = currentPartIndex + 1;
+            if (nextIndex < totalParts) {
+                selectPart(cardId, nextIndex, true);
+            }
+        }
+
+        function renderPlayer(cardId, part, partIndex, totalParts, shouldAutoPlay) {
+            const url = String(part.videoUrl || "").trim();
             const ytId = extractYouTubeId(url);
             if (ytId) {
+                const autoplayParam = shouldAutoPlay ? "&autoplay=1" : "";
                 return `
                     <div class="relative aspect-video w-full rounded-xl overflow-hidden bg-stone-950 border border-stone-200">
                         <div class="pointer-events-none absolute top-0 inset-x-0 h-12 bg-gradient-to-b from-stone-950 via-stone-950/95 to-transparent z-10"></div>
                         <iframe
-                            src="https://www.youtube-nocookie.com/embed/${escapeHtml(ytId)}?rel=0&modestbranding=1&iv_load_policy=3"
+                            src="https://www.youtube-nocookie.com/embed/${escapeHtml(ytId)}?rel=0&modestbranding=1&iv_load_policy=3${autoplayParam}"
                             title="Video player"
                             class="w-full h-full"
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -278,8 +308,10 @@
                         controls
                         playsinline
                         preload="metadata"
+                        ${shouldAutoPlay ? "autoplay" : ""}
                         ${posterUrl ? `poster="${escapeHtml(posterUrl)}"` : ""}
                         src="${escapeHtml(url)}"
+                        onended="handleVideoEnded('${escapeHtml(cardId)}', ${partIndex}, ${totalParts})"
                         class="w-full aspect-video rounded-xl bg-stone-950 border border-stone-200 object-contain"
                     ></video>
                 `;
@@ -300,29 +332,62 @@
 
             const unlockedSet = getUnlockedSet();
 
-            container.innerHTML = episodesData.map((ep, idx) => {
-                const epId = String(ep.id ?? `EP${idx + 1}`);
-                const duration = String(ep.duration ?? "");
-                const summary = String(ep.summary ?? "");
-                const isUnlocked = unlockedSet.has(epId);
+            container.innerHTML = episodesData.map((card, idx) => {
+                const cardId = String(card.id ?? `SERIES-${idx + 1}`);
+                const parts = getCardParts(card);
+                const totalParts = parts.length;
+                const currentIdx = Math.min(activePartIndexMap[cardId] ?? 0, totalParts - 1);
+                const currentPart = parts[currentIdx];
+
+                const summary = String(card.summary ?? "");
+                const isUnlocked = unlockedSet.has(cardId);
+                const shouldAutoPlay = autoPlayNextCardId === cardId;
+
+                const headerMeta = totalParts > 1
+                    ? `${totalParts} Episodes${currentPart.duration ? ` &bull; ${escapeHtml(currentPart.duration)}` : ""}`
+                    : (card.duration ? `Duration &bull; ${escapeHtml(card.duration)}` : "Featured Video");
 
                 const safeSummary = escapeHtml(summary);
-                const safeDuration = escapeHtml(duration);
-                const posterUrl = getEpisodePoster(ep.videoUrl);
+                const posterUrl = getEpisodePoster(parts[0]?.videoUrl);
 
-                const epJsonAttr = escapeHtml(JSON.stringify({
-                    id: epId,
-                    duration,
-                    priceNLe: Number(ep.priceNLe) || FIXED_PRICE_NLE,
-                    summary,
-                    videoUrl: ep.videoUrl || ""
+                const cardJsonAttr = escapeHtml(JSON.stringify({
+                    id: cardId,
+                    priceNLe: Number(card.priceNLe) || FIXED_PRICE_NLE,
+                    summary
                 }));
+
+                const playlistButtonsHtml = (isUnlocked && totalParts > 1) ? `
+                    <div class="space-y-2 pt-1">
+                        <div class="flex items-center justify-between text-xs text-stone-500">
+                            <span class="font-semibold text-stone-700">Now Playing: ${escapeHtml(currentPart.label)}</span>
+                            <span>${currentIdx + 1} of ${totalParts}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${parts.map((part, pIdx) => {
+                                const isActive = pIdx === currentIdx;
+                                return `
+                                    <button
+                                        type="button"
+                                        onclick="selectPart('${escapeHtml(cardId)}', ${pIdx}, true)"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                                            isActive
+                                                ? "bg-stone-900 text-white border-stone-900"
+                                                : "bg-stone-50 hover:bg-stone-100 text-stone-800 border-stone-200"
+                                        }"
+                                    >
+                                        ${escapeHtml(part.label)}${part.duration ? ` (${escapeHtml(part.duration)})` : ""}
+                                    </button>
+                                `;
+                            }).join("")}
+                        </div>
+                    </div>
+                ` : "";
 
                 return `
                     <article class="bg-white border border-stone-200/90 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-sm">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">
-                                ${safeDuration ? `Duration &bull; ${safeDuration}` : "Featured Video"}
+                                ${headerMeta}
                             </p>
                             <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${isUnlocked ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-800 border-amber-200"}">
                                 ${isUnlocked ? "Unlocked" : "Locked"}
@@ -331,14 +396,19 @@
 
                         <p class="text-sm sm:text-[15px] text-stone-900 font-medium leading-relaxed">${safeSummary}</p>
 
-                        ${isUnlocked ? renderPlayer(ep) : `
+                        ${isUnlocked ? `
+                            ${renderPlayer(cardId, currentPart, currentIdx, totalParts, shouldAutoPlay)}
+                            ${playlistButtonsHtml}
+                        ` : `
                             <div class="relative aspect-video w-full bg-stone-900 rounded-xl overflow-hidden border border-stone-200 flex items-center justify-center p-4 text-center">
                                 ${posterUrl ? `<img src="${escapeHtml(posterUrl)}" alt="Video preview" class="absolute inset-0 w-full h-full object-cover">` : ""}
                                 <div class="absolute inset-0 bg-stone-950/55"></div>
                                 <div class="relative z-10 space-y-2.5 w-full max-w-xs">
-                                    <p class="text-xs font-semibold tracking-wide text-white/95">Locked Video</p>
-                                    <button type="button" data-episode="${epJsonAttr}" onclick="openUnlockModal(JSON.parse(this.dataset.episode))" class="w-full bg-white hover:bg-stone-100 text-stone-950 py-2.5 px-4 rounded-xl font-bold text-xs transition shadow-sm">
-                                        Unlock Video (NLe ${FIXED_PRICE_NLE})
+                                    <p class="text-xs font-semibold tracking-wide text-white/95">
+                                        ${totalParts > 1 ? `Locked Collection (${totalParts} Episodes)` : "Locked Video"}
+                                    </p>
+                                    <button type="button" data-episode="${cardJsonAttr}" onclick="openUnlockModal(JSON.parse(this.dataset.episode))" class="w-full bg-white hover:bg-stone-100 text-stone-950 py-2.5 px-4 rounded-xl font-bold text-xs transition shadow-sm">
+                                        Unlock ${totalParts > 1 ? `All ${totalParts} Episodes` : "Video"} (NLe ${Number(card.priceNLe) || FIXED_PRICE_NLE})
                                     </button>
                                 </div>
                             </div>
@@ -346,6 +416,8 @@
                     </article>
                 `;
             }).join("");
+
+            autoPlayNextCardId = null;
         }
 
         async function loadEpisodes() {
